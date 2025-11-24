@@ -1,0 +1,84 @@
+html, body {
+    margin: 0;
+    padding: 0;
+}
+
+/* --- Header Bileşeni için SVG Arka Planı --- */
+.header-with-svg-background {
+    /* SVG dosyanızın yolunu kontrol edin */
+    background-image: url('../assets/fl-logo-header.svg');
+
+    /* Arka plan SVG'sini Header alanının içinde boyutlandır ve konumlandır */
+    background-repeat: no-repeat; /* Tekrar etmesin */
+    background-position: center top; /* Dikeyde biraz yukarıda, yatayda ortada */
+    background-size: 300px auto; /* SVG'nin genişliğini sabitler, yüksekliği otomatik ayarlar. İhtiyaca göre değiştirebilirsiniz. */
+
+    /* İçeriği (arama çubuğunu) dikeyde hizalamak için Flexbox kullanıyoruz */
+    display: flex;
+    flex-direction: column; /* SVG'yi yukarıda, arama çubuğunu altta tutar */
+    justify-content: flex-end; /* İçeriği Header'ın alt kısmına doğru hizalar */
+    align-items: center; /* Yatayda ortalar */
+
+    /* Header'ın yüksekliğini ayarlayın - SVG'nin ve arama çubuğunun sığması için */
+    height: 220px; /* SVG'nizin yüksekliğine ve arama çubuğuna göre ayarlayın */
+
+    background-color: #fff; /* SVG'nin etrafındaki boş alan beyaz kalır */
+}
+
+/* Arama çubuğunu ortalamak ve boyutlandırmak için */
+.search-container-header {
+    width: 100%;
+    max-width: 800px; /* Arama çubuğu için maksimum genişlik */
+    padding-bottom: 5px; /* Arama çubuğunu Header'ın alt kenarından biraz yukarıda tutmak için */
+    color: #333;
+}
+
+.header-search-bar .ant-input-search-button {
+    background-color: #555 !important; /* Örneğin koyu gri */
+    border-color: #555 !important;
+    color: white !important; /* İkon rengi */
+    transition: background-color 0.3s, border-color 0.3s; /* Geçiş ekleyelim */
+}
+
+.header-search-bar .ant-input-search-button:hover {
+    background-color: #777 !important; /* Daha açık griye dönsün */
+    border-color: #777 !important;
+}
+
+.nav-button {
+    /* Butonların arka plan resminin üzerinde görünmesi için stil */
+    color: #333 !important; /* Yazı rengi */
+    font-weight: 600;
+    /* Opak bir arka plan eklemek isterseniz: */
+    /* background: rgba(255, 255, 255, 0.5);
+    border-radius: 4px; */
+}
+
+/* Arama çubuğunun Ant Design stilini özelleştirmek için (opsiyonel) */
+.header-search-bar .ant-input-group-addon .ant-btn {
+    background-color: #f0f2f5; /* Arama butonunun arka plan rengini değiştirebilirsiniz */
+    color: #333; /* Buton yazısının rengini değiştirebilirsiniz */
+    border-color: #d9d9d9;
+}
+
+.custom-minimized-footer {
+    /* Varsayılan padding'i sıfırlıyoruz.
+       Ant Design Footer'ın varsayılanı genellikle 16px 50px'tir. */
+    padding: 10px 0 !important; /* Dikeyde 10px, yatayda 0 (ortalamak için) */
+
+    /* Metni ortaya hizalamak */
+    text-align: center;
+
+    /* Opsiyonel: Yazı tipini ve boyutunu küçültme */
+    font-size: 12px;
+    color: #888; /* Yazı rengini daha soluk yapma */
+
+    /* Opsiyonel: Varsayılan arka plan rengini koruma veya değiştirme */
+    background: #f0f2f5;
+}
+
+/*Şuan Kullanılmıyoru*/
+.force-normal-whitespace .ant-card-meta-title {
+    white-space: normal !important;
+    line-height: 20px;
+}
