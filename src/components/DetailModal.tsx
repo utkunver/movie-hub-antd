@@ -1,48 +1,48 @@
 import React from 'react';
-import {Alert, Button, Col, Modal, Row, Space, Spin, Tag} from "antd";
+import {Alert, Button, Col, Modal, Row, Space, Spin, Tag} from "antd"; // message eklendi
 import {LoadingOutlined, MinusOutlined, PlusOutlined} from "@ant-design/icons";
 import notFoundPoster from "../assets/not_found_poster.png";
 import {useFetch} from "../hooks/useFetch.ts";
-import type {MovieCredits, MovieDetail} from "../types/movie.ts";
+import type {MovieCredits, MovieDetail, Movie} from "../types/movie.ts"; // Movie tipi eklendi
 import SureGosterici from "./convertToMovieTime.tsx";
+import {useDetailModal} from "../context/ModalContext.tsx";
 
 interface DetailModalProps {
-    setIsModalOpen: (isModalOpen: boolean) => void,
-    movieId: string,
+    onAddMovie?: (movie: Movie) => void;
+    onRemoveMovie: (id: number) => void;
+    isInWatchlist: boolean
 }
 
 const BASE_IMG_URL = 'https://image.tmdb.org/t/p/w300';
+const DetailModal: React.FC<DetailModalProps> = ({
+                                                     onAddMovie,
+                                                     onRemoveMovie,
+                                                     isInWatchlist
+                                                 }) => {
 
-const DetailModal: React.FC<DetailModalProps> = ({setIsModalOpen, movieId}) => {
-
-    const handleOk = () => {
-        setIsModalOpen(false);
-    };
-    const handleCancel = () => {
-        setIsModalOpen(false);
-    };
+    const {isOpen, selectedMovieId, closeModal} = useDetailModal();
     const {data: movieDetail, isLoading: isLoadingDetail, error: detailError} = useFetch<MovieDetail>(
-        movieId ? `/movie/${movieId}` : '',
+        selectedMovieId ? `/movie/${selectedMovieId}` : '',
         {language: 'tr-TR'}
     );
 
     const {data: movieCredits, isLoading: isLoadingCredits, error: creditsError} = useFetch<MovieCredits>(
-        movieId ? `/movie/${movieId}/credits` : '',
+        selectedMovieId ? `/movie/${selectedMovieId}/credits` : '',
         {language: 'tr-TR'}
     );
+
     const REGION_CODE = 'TR';
     const {data: watchProviders} = useFetch<{ results: { [key: string]: any } }>(
-        movieId ? `/movie/${movieId}/watch/providers` : '',
+        selectedMovieId ? `/movie/${selectedMovieId}/watch/providers` : '',
         {}
     );
 
+    // --- Data Parsing ---
     const trProviders = watchProviders?.results[REGION_CODE];
     const streamingServices = trProviders?.flatrate || [];
     const director = movieCredits?.crew.find(member => member.job === 'Director');
     const topCast = movieCredits?.cast.slice(0, 5);
-    console.log(streamingServices);
-    console.log(trProviders);
-    // Loading Durumu
+
     if (isLoadingDetail || isLoadingCredits) {
         return <Spin style={{
             height: "30vh",
@@ -51,44 +51,53 @@ const DetailModal: React.FC<DetailModalProps> = ({setIsModalOpen, movieId}) => {
             alignItems: "center",
         }} indicator={<LoadingOutlined spin/>}/>
     }
-    // Hata Durumu
+
     if (detailError || creditsError) {
         return <Alert message="Hata: Film detayları yüklenemedi." type="error"/>
     }
+
     if (!movieDetail) {
         return <Alert message="Film Detayları Bulunamadı." type="error"/>
     }
 
-
+    // --- 5. Footer'ı Dinamik Yap ---
     const customFooter = (
         <Space size="middle">
-            <Button
-                key="customSave"
-                type="primary"
-                icon={<PlusOutlined/>}
-                onClick={handleOk}
-                style={{backgroundColor: '#4caf50', borderColor: '#4caf50'}}
-            >
-                İzleme Listesine Ekle
-            </Button>
-            <Button
-                key="customSave"
-                type="primary"
-                icon={<MinusOutlined/>}
-                onClick={handleOk}
-                style={{backgroundColor: '#f60000', borderColor: 'rgb(246,0,0)'}}
-            >
-                Listeden Çıkar
-            </Button>
+            {/* Film listede YOKSA -> Ekle Butonunu Göster */}
+            {!isInWatchlist && onAddMovie && (
+                <Button
+                    key="add"
+                    type="primary"
+                    icon={<PlusOutlined/>}
+                    onClick={() => onAddMovie(movieDetail)} // Fonksiyonu bağladık
+                    style={{backgroundColor: '#4caf50', borderColor: '#4caf50'}}
+                >
+                    İzleme Listesine Ekle
+                </Button>
+            )}
+
+            {/* Film listede VARSA -> Çıkar Butonunu Göster */}
+            {isInWatchlist && (
+                <Button
+                    key="remove"
+                    type="primary"
+                    danger // Antd danger prop'u kırmızı yapar
+                    icon={<MinusOutlined/>}
+                    onClick={() => onRemoveMovie(movieDetail?.id)} // Fonksiyonu bağladık
+                >
+                    Listeden Çıkar
+                </Button>
+            )}
         </Space>
-    )
+    );
+
     return (
         <>
             <Modal
                 closable={{'aria-label': 'Custom Close Button'}}
-                open={true}
-                footer={customFooter}
-                onCancel={handleCancel}
+                open={isOpen}
+                footer={customFooter} // Dinamik footer'ı kullan
+                onCancel={closeModal}
                 width={1100}
             >
                 <Row gutter={[20, 16]}>
@@ -127,26 +136,14 @@ const DetailModal: React.FC<DetailModalProps> = ({setIsModalOpen, movieId}) => {
                         </Row>
                         <Row gutter={[16, 16]}>
                             <Col span={24}>
-                                {movieDetail.genres.map(g => (<Tag>{g.name}</Tag>))}
-                                <strong style={{
-                                    color: '#999',
-                                    fontSize: '1em',
-                                    fontStyle: 'initial',
-                                    padding: "10px"
-                                }}>IMDb {movieDetail.vote_average.toFixed(1)}/10</strong>
-                                <strong style={{
-                                    color: '#999',
-                                    fontSize: '1em',
-                                    fontStyle: 'initial',
-                                    padding: "10px"
-                                }}> <SureGosterici dakika={movieDetail.runtime}/>
+                                {movieDetail.genres.map(g => (<Tag key={g.id}>{g.name}</Tag>))}
+                                <strong style={{color: '#999', fontSize: '1em', padding: "10px"}}>
+                                    IMDb {movieDetail.vote_average.toFixed(1)}/10
                                 </strong>
-                                <strong style={{
-                                    color: '#999',
-                                    fontSize: '1em',
-                                    fontStyle: 'initial',
-                                    padding: "10px"
-                                }}>
+                                <strong style={{color: '#999', fontSize: '1em', padding: "10px"}}>
+                                    <SureGosterici dakika={movieDetail.runtime}/>
+                                </strong>
+                                <strong style={{color: '#999', fontSize: '1em', padding: "10px"}}>
                                     {movieDetail.release_date}
                                 </strong>
                             </Col>
@@ -164,14 +161,11 @@ const DetailModal: React.FC<DetailModalProps> = ({setIsModalOpen, movieId}) => {
                                     <strong>Oyuncu
                                         Kadrosu: </strong>{topCast?.map(c => c.name).join(', ') || 'Bilgi Yok'}
                                 </p>
-
-                                <p><strong>Şimdi İzle </strong></p>
+                                {streamingServices.length > 0 && (<p><strong>Şimdi İzle </strong></p>)}
                                 <Row>
                                     {streamingServices.length > 0 && (
-
-
                                         streamingServices.map((provider: any) => {
-                                            return <Col span={2}>
+                                            return <Col key={provider.provider_id} span={2}>
                                                 <a href={trProviders.link}
                                                    target="_blank"
                                                    rel="noopener noreferrer"
@@ -193,21 +187,11 @@ const DetailModal: React.FC<DetailModalProps> = ({setIsModalOpen, movieId}) => {
                                 </Row>
                             </Col>
                         </Row>
-                        <Row gutter={[0, 0]}>
-                            <Col span={24}>
-                                <h3 style={{
-                                    borderBottom: '1px solid #eee',
-                                    paddingBottom: '5px'
-                                }}/>
-                            </Col>
-                        </Row>
                     </Col>
                 </Row>
             </Modal>
         </>
-    )
-        ;
-
+    );
 };
 
 export default DetailModal;

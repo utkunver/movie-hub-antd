@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Layout, Row, Col, Alert, Spin} from "antd";
+import {Layout, Row, Col, Alert, Spin, message} from "antd";
 import {Content, Header} from "antd/es/layout/layout";
 import "./HomePage.css"
 import MovieCardItem from "../components/MovieCardItem.tsx";
@@ -7,15 +7,16 @@ import DetailModal from "../components/DetailModal.tsx";
 import HeaderComponent from "../components/HeaderComponent.tsx";
 import {useFetch} from "../hooks/useFetch.ts";
 import {useSearchTermContext} from "../context/SearchTermContext.tsx";
-import type {SearchResponse} from "../types/movie.ts";
+import type {Movie, SearchResponse} from "../types/movie.ts";
 import {LoadingOutlined} from "@ant-design/icons";
+import {useWatchlist} from "../context/WatchlistContext.tsx";
+import {useDetailModal} from "../context/ModalContext.tsx";
 
 const HomePage: React.FC = () => {
+    const {selectedMovieId} = useDetailModal();
 
-    const [isDetailModalOpen, setDetailModalOpen] = useState(false);
     const [query, setQuery] = useState<string>("");
     const {searchTerm, setSearchTerm} = useSearchTermContext();
-    const [selectedMovie, setSelectedMovie] = useState<string>("");
     const {data, isLoading, error} = useFetch<SearchResponse>(
         query ? "/search/movie" : '/movie/popular',
         {query: query, language: "tr-TR"}
@@ -35,16 +36,27 @@ const HomePage: React.FC = () => {
         }
     }, [searchTerm, setSearchTerm]);
 
-    const openDetailModal = (isOpen: boolean, id: string) => {
-        setDetailModalOpen(isOpen);
-        setSelectedMovie(id)
-    }
+    const {watchlist, addMovie, removeMovie} = useWatchlist();
+    const onAddMovie = async (movie: Movie) => {
+        console.log("movie: ", movie)
+        const movieToSave: Movie = {
+            id: movie.id,
+            title: movie.title,
+            poster_path: movie.poster_path,
+            release_date: movie.release_date,
+            vote_average: movie.vote_average,
+            overview: movie.overview
+        };
 
-    const onAddMovie = (id: string) => {
-        console.log(id)
-        setDetailModalOpen(true);
-    }
-    console.log("data: ", data)
+        await addMovie(movieToSave);
+        message.success(`${movie.title} listeye eklendi!`);
+    };
+
+    const onRemoveMovie = async (id: number) => {
+        await removeMovie(id);
+        message.info("Film listeden çıkarıldı.");
+    };
+
     return (
         <Layout style={{minHeight: '100vh'}}>
             <Header className="header-with-svg-background">
@@ -69,21 +81,24 @@ const HomePage: React.FC = () => {
                     type="error"/>)}
                 <Row gutter={[16, 16]}>
                     {data && data.results.length > 0 && data.results.map((movie) => (
-                        <Col span={3} key={movie.id}>
+                        <Col span={4} key={movie.id}>
                             <MovieCardItem
                                 movie={movie}
                                 onAddMovie={onAddMovie}
-                                setIsDetailModalOpen={openDetailModal}/>
+                                isInWatchlist={watchlist.some(item => item.id === movie.id)}
+                                onRemoveMovie={onRemoveMovie}
+                            />
                         </Col>
                     ))}
                 </Row>
                 {data && data.results.length == 0 &&
                     (<Alert message="Aranan Film Bulunamadı." type="error"/>)
                 }
-                {isDetailModalOpen &&
+                {selectedMovieId &&
                     <DetailModal
-                        setIsModalOpen={setDetailModalOpen}
-                        movieId={selectedMovie}
+                        isInWatchlist={watchlist.some(item => item.id === parseInt(selectedMovieId))}
+                        onRemoveMovie={onRemoveMovie}
+                        onAddMovie={onAddMovie}
                     />
                 }
 

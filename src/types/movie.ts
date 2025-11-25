@@ -1,5 +1,6 @@
+// 1. Temel Film Yapısı (Arama sonuçlarında gelen veriler)
 export interface Movie {
-    id: string;
+    id: number;
     title: string;
     poster_path: string | null;
     release_date: string;
@@ -49,4 +50,34 @@ export interface MovieCredits {
     id: number;
     cast: Cast[];
     crew: Crew[];
+}
+
+// İzleme Listesi Öğesi (Veritabanına kaydedilen yapı)
+// Temel Movie yapısına ek olarak izlenme durumu ve eklenme tarihi barındırır.
+export interface WatchlistItem extends Movie {
+    isWatched: boolean;
+    addedAt: number; // Sıralama için Timestamp (Date.now())
+}
+
+// IndexedDB kullandığımız için fonksiyonlar artık Promise (asenkron) döner.
+export interface WatchlistContextType {
+    watchlist: WatchlistItem[];
+    addMovie: (movie: Movie) => Promise<void>;
+    removeMovie: (id: number) => Promise<void>;
+    toggleWatched: (id: number) => Promise<void>;
+}
+
+// Yeni Interface 1: Context'in içindeki verinin yapısı (State)
+export interface ModalState {
+    isOpen: boolean;       // Modal açık mı? (true/false)
+    selectedMovieId: string | null; // Seçilen filmin ID'si. Hiçbiri seçili değilse null.
+}
+
+// Yeni Interface 2: Context'in dışarıya açtığı değerler ve fonksiyonlar (Value)
+export interface ModalContextType extends ModalState {
+    // Modal'ı açmak ve ID'yi belirlemek için fonksiyon
+    openModal: (id: string) => void;
+
+    // Modal'ı kapatmak ve ID'yi sıfırlamak için fonksiyon
+    closeModal: () => void;
 }

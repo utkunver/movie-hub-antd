@@ -23,7 +23,6 @@ export const SearchTermProvider: React.FC<React.PropsWithChildren<object>> = ({c
     )
 };
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const useSearchTermContext = () => {
     const context = useContext(SearchTermContext);
     if (!context) {
