@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Layout, Row, Col, Alert, Spin, message} from "antd";
+import {Layout, Row, Col, Alert, Spin} from "antd";
 import {Content, Header} from "antd/es/layout/layout";
 import "./HomePage.css"
 import MovieCardItem from "../components/MovieCardItem.tsx";
@@ -7,7 +7,7 @@ import DetailModal from "../components/DetailModal.tsx";
 import HeaderComponent from "../components/HeaderComponent.tsx";
 import {useFetch} from "../hooks/useFetch.ts";
 import {useSearchTermContext} from "../context/SearchTermContext.tsx";
-import type {Movie, SearchResponse} from "../types/movie.ts";
+import type {SearchResponse} from "../types/movie.ts";
 import {LoadingOutlined} from "@ant-design/icons";
 import {useWatchlist} from "../context/WatchlistContext.tsx";
 import {useDetailModal} from "../context/ModalContext.tsx";
@@ -37,24 +37,6 @@ const HomePage: React.FC = () => {
     }, [searchTerm, setSearchTerm]);
 
     const {watchlist, addMovie, removeMovie} = useWatchlist();
-    const onAddMovie = async (movie: Movie) => {
-        const movieToSave: Movie = {
-            id: movie.id,
-            title: movie.title,
-            poster_path: movie.poster_path,
-            release_date: movie.release_date,
-            vote_average: movie.vote_average,
-            overview: movie.overview
-        };
-
-        await addMovie(movieToSave);
-        message.success(`${movie.title} listeye eklendi!`);
-    };
-
-    const onRemoveMovie = async (id: number) => {
-        await removeMovie(id);
-        message.info("Film listeden çıkarıldı.");
-    };
 
     return (
         <Layout style={{minHeight: '100vh'}}>
@@ -78,28 +60,36 @@ const HomePage: React.FC = () => {
                 {error && (<Alert
                     message="Hata: API verisi yüklenemedi. Lütfen internet bağlantınızı veya API anahtarınızı kontrol edin."
                     type="error"/>)}
-                <Row gutter={[16, 16]}>
+
+                {/* 🔥 Row'a justify="center" ekledik, kartlar azsa ortada dursun */}
+                <Row gutter={[16, 24]} justify="center">
                     {data && data.results.length > 0 && data.results.map((movie) => (
-                        <Col span={4} key={movie.id}>
+                        <Col
+                            key={movie.id}
+                            // 🔥 RESPONSIVE AYARLAR BURADA
+                            xs={24}  // Mobil: 1 kart (tam genişlik)
+                            sm={12}  // Tablet (Küçük): 2 kart
+                            md={8}   // Tablet (Büyük): 3 kart
+                            lg={6}   // Laptop: 4 kart
+                            xl={4}   // Büyük Ekran: 6 kart
+                            style={{display: 'flex', justifyContent: 'center'}} // Kartı sütun içinde ortalar
+                        >
                             <MovieCardItem
                                 movie={movie}
-                                onAddMovie={onAddMovie}
+                                onAddMovie={addMovie}
                                 isInWatchlist={watchlist.some(item => item.id === movie.id)}
-                                onRemoveMovie={onRemoveMovie}
+                                onRemoveMovie={removeMovie}
                             />
                         </Col>
                     ))}
                 </Row>
-                {data && data.results.length == 0 &&
+
+                {data && data.results.length === 0 &&
                     (<Alert message="Aranan Film Bulunamadı." type="error"/>)
                 }
-                {selectedMovieId &&
-                    <DetailModal
-                        isInWatchlist={watchlist.some(item => item.id === parseInt(selectedMovieId))}
-                        onRemoveMovie={onRemoveMovie}
-                        onAddMovie={onAddMovie}
-                    />
-                }
+
+                {/* 🔥 DetailModal artık Context kullandığı için props sildik */}
+                {selectedMovieId && <DetailModal/>}
 
             </Content>
             <Layout.Footer className={"custom-minimized-footer"}>

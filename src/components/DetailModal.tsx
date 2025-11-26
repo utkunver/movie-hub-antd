@@ -1,75 +1,79 @@
 import React from 'react';
-import {Alert, Button, Col, Modal, Row, Space, Spin, Tag} from "antd"; // message eklendi
+import {Alert, Button, Col, Modal, Row, Space, Spin, Tag} from "antd";
 import {LoadingOutlined, MinusOutlined, PlusOutlined} from "@ant-design/icons";
 import notFoundPoster from "../assets/not_found_poster.png";
 import {useFetch} from "../hooks/useFetch.ts";
-import type {MovieCredits, MovieDetail, Movie} from "../types/movie.ts"; // Movie tipi eklendi
+import type {MovieCredits, MovieDetail} from "../types/movie.ts";
 import SureGosterici from "./convertToMovieTime.tsx";
 import {useDetailModal} from "../context/ModalContext.tsx";
-
-interface DetailModalProps {
-    onAddMovie?: (movie: Movie) => void;
-    onRemoveMovie: (id: number) => void;
-    isInWatchlist: boolean
-}
+import {useWatchlist} from "../context/WatchlistContext.tsx";
 
 const BASE_IMG_URL = 'https://image.tmdb.org/t/p/w300';
-const DetailModal: React.FC<DetailModalProps> = ({
-                                                     onAddMovie,
-                                                     onRemoveMovie,
-                                                     isInWatchlist
-                                                 }) => {
 
+const DetailModal: React.FC = () => {
     const {isOpen, selectedMovieId, closeModal} = useDetailModal();
+    const {watchlist, addMovie, removeMovie} = useWatchlist();
+
     const {data: movieDetail, isLoading: isLoadingDetail, error: detailError} = useFetch<MovieDetail>(
         selectedMovieId ? `/movie/${selectedMovieId}` : '',
         {language: 'tr-TR'}
     );
-
     const {data: movieCredits, isLoading: isLoadingCredits, error: creditsError} = useFetch<MovieCredits>(
         selectedMovieId ? `/movie/${selectedMovieId}/credits` : '',
         {language: 'tr-TR'}
     );
-
     const REGION_CODE = 'TR';
     const {data: watchProviders} = useFetch<{ results: { [key: string]: any } }>(
         selectedMovieId ? `/movie/${selectedMovieId}/watch/providers` : '',
         {}
     );
 
+    if (!isOpen) return null;
     // --- Data Parsing ---
     const trProviders = watchProviders?.results[REGION_CODE];
     const streamingServices = trProviders?.flatrate || [];
     const director = movieCredits?.crew.find(member => member.job === 'Director');
     const topCast = movieCredits?.cast.slice(0, 5);
 
+    // İzleme listesi durumunu hesapla
+    const movieExistsInList = watchlist.some(item => item.id === parseInt(selectedMovieId!));
+
+    // --- Loading & Error State ---
     if (isLoadingDetail || isLoadingCredits) {
-        return <Spin style={{
-            height: "30vh",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-        }} indicator={<LoadingOutlined spin/>}/>
+        return (
+            <Modal open={isOpen} footer={null} onCancel={closeModal} width={1100}>
+                <Spin indicator={<LoadingOutlined spin/>}
+                      style={{display: "block", textAlign: "center", padding: "50px 0"}}/>
+            </Modal>
+        );
     }
 
     if (detailError || creditsError) {
-        return <Alert message="Hata: Film detayları yüklenemedi." type="error"/>
+        return (
+            <Modal open={isOpen} footer={null} onCancel={closeModal} width={1100}>
+                <Alert message="Hata: Film detayları veya bilgileri yüklenemedi." type="error"/>
+            </Modal>
+        )
     }
 
     if (!movieDetail) {
-        return <Alert message="Film Detayları Bulunamadı." type="error"/>
+        return (
+            <Modal open={isOpen} footer={null} onCancel={closeModal} width={1100}>
+                <Alert message="Film Detayları Bulunamadı." type="error"/>
+            </Modal>
+        )
     }
 
     // --- 5. Footer'ı Dinamik Yap ---
     const customFooter = (
         <Space size="middle">
             {/* Film listede YOKSA -> Ekle Butonunu Göster */}
-            {!isInWatchlist && onAddMovie && (
+            {!movieExistsInList && (
                 <Button
                     key="add"
                     type="primary"
                     icon={<PlusOutlined/>}
-                    onClick={() => onAddMovie(movieDetail)} // Fonksiyonu bağladık
+                    onClick={() => addMovie(movieDetail)}
                     style={{backgroundColor: '#4caf50', borderColor: '#4caf50'}}
                 >
                     İzleme Listesine Ekle
@@ -77,13 +81,13 @@ const DetailModal: React.FC<DetailModalProps> = ({
             )}
 
             {/* Film listede VARSA -> Çıkar Butonunu Göster */}
-            {isInWatchlist && (
+            {movieExistsInList && (
                 <Button
                     key="remove"
                     type="primary"
-                    danger // Antd danger prop'u kırmızı yapar
+                    danger
                     icon={<MinusOutlined/>}
-                    onClick={() => onRemoveMovie(movieDetail?.id)} // Fonksiyonu bağladık
+                    onClick={() => removeMovie(movieDetail.id)}
                 >
                     Listeden Çıkar
                 </Button>
@@ -96,10 +100,11 @@ const DetailModal: React.FC<DetailModalProps> = ({
             <Modal
                 closable={{'aria-label': 'Custom Close Button'}}
                 open={isOpen}
-                footer={customFooter} // Dinamik footer'ı kullan
+                footer={customFooter}
                 onCancel={closeModal}
                 width={1100}
             >
+                {/* ... (Modal içeriği aynı kalır) ... */}
                 <Row gutter={[20, 16]}>
                     <Col span={8}>
                         <img

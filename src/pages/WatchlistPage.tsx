@@ -51,9 +51,16 @@ const WatchlistPage: React.FC = () => {
             </Header>
             <Content style={{padding: '24px 50px'}}>
                 <h1>İzleme Listesi</h1>
-                <Row gutter={[16, 16]}>
+                <Row gutter={[16, 16]} justify="center">
                     {filteredList && filteredList.length > 0 && filteredList.map((movie) => (
-                        <Col span={4} key={movie.id}>
+                        <Col span={4} key={movie.id}
+                             xs={24}  // Mobil: 1 kart (tam genişlik)
+                             sm={12}  // Tablet (Küçük): 2 kart
+                             md={8}   // Tablet (Büyük): 3 kart
+                             lg={6}   // Laptop: 4 kart
+                             xl={4}   // Büyük Ekran: 6 kart
+                             style={{display: 'flex', justifyContent: 'center'}}
+                        >
                             <MovieCardItem
                                 movie={movie}
                                 isInWatchlist={filteredList.some(item => item.id === movie.id)}
@@ -62,12 +69,7 @@ const WatchlistPage: React.FC = () => {
                             />
                         </Col>
                     ))}
-                    {selectedMovieId &&
-                        <DetailModal
-                            isInWatchlist={filteredList.some(item => item.id === parseInt(selectedMovieId))}
-                            onRemoveMovie={onRemoveMovie}
-                        />
-                    }
+                    {selectedMovieId && <DetailModal/>}
                 </Row>
             </Content>
             <Layout.Footer className={"custom-minimized-footer"}>

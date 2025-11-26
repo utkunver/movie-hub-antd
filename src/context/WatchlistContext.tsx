@@ -2,12 +2,12 @@ import React, {createContext, useContext} from 'react';
 import type {Movie, WatchlistItem, WatchlistContextType} from '../types/movie';
 import {db} from '../db'; // Veritabanımızı import ettik
 import {useLiveQuery} from 'dexie-react-hooks'; // React entegrasyonu
+import {message} from 'antd'; // 🔥 Ant Design message'ı import ettik
 
 const WatchlistContext = createContext<WatchlistContextType | undefined>(undefined);
 
 export const WatchlistProvider: React.FC<React.PropsWithChildren<object>> = ({children}) => {
 
-    // SİHİR BURADA: useLiveQuery
     // useLiveQuery, veritabanındaki değişiklikleri dinler ve watchlist'i otomatik günceller.
     // useEffect veya useState kullanmanıza gerek kalmaz!
     const watchlist = useLiveQuery(
@@ -20,29 +20,40 @@ export const WatchlistProvider: React.FC<React.PropsWithChildren<object>> = ({ch
     // Artık işlemler Asenkron (Promise) olduğu için 'async' kullanabiliriz ama
     // UI güncellemeleri useLiveQuery sayesinde otomatik olacak.
 
+    // Ekleme mantığı ve mesaj burada.
     const addMovie = async (movie: Movie) => {
-        // Film zaten var mı kontrol et (Dexie ile)
-        console.log(movie.id)
+        // Film zaten var mı kontrol et
         const exists = await db.watchlist.get(movie.id);
         if (exists) {
-            // Antd message veya alert kullanabilirsiniz
-            alert(`${movie.title} zaten listede.`);
+            message.warning(`${movie.title} zaten listenizde.`); // Mesaj eklendi
             return;
         }
 
+        // WatchlistItem objesini oluşturma (Duplication'ı önler)
         const newItem: WatchlistItem = {
-            ...movie,
+            id: movie.id,
+            title: movie.title,
+            poster_path: movie.poster_path,
+            release_date: movie.release_date,
+            vote_average: movie.vote_average,
+            overview: movie.overview,
             isWatched: false,
-            addedAt: Date.now(),
+            addedAt: Date.now(), // Timestamp olarak kaydet
         };
 
         // Veritabanına ekle
         await db.watchlist.add(newItem);
+        message.success(`${movie.title} listeye eklendi!`); // Mesaj eklendi
     };
 
+    // Çıkarma mantığı ve mesaj burada.
     const removeMovie = async (id: number) => {
-        // Veritabanından sil
-        await db.watchlist.delete(id);
+        // Silmeden önce filmin başlığını al (mesaj göstermek için)
+        const item = await db.watchlist.get(id);
+        if (item) {
+            await db.watchlist.delete(id);
+            message.info(`${item.title} listeden çıkarıldı.`); // Mesaj eklendi
+        }
     };
 
     const toggleWatched = async (id: number) => {

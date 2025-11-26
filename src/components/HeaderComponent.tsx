@@ -43,7 +43,7 @@ const HeaderComponent: React.FC = () => {
                             enterButton={<SearchOutlined/>}
                             size="large"
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            style={{width: "70vh"}}
+                            style={{width: "80vh"}}
                             className="header-search-bar"
                         />
                     </Col>
