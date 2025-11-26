@@ -30,7 +30,7 @@ const HomePage: React.FC = () => {
                 setSearchTerm("");
                 setQuery('')
             }
-        }, 500)
+        }, 300)
         return () => {
             clearTimeout(timeOut);
         }
@@ -38,7 +38,6 @@ const HomePage: React.FC = () => {
 
     const {watchlist, addMovie, removeMovie} = useWatchlist();
     const onAddMovie = async (movie: Movie) => {
-        console.log("movie: ", movie)
         const movieToSave: Movie = {
             id: movie.id,
             title: movie.title,

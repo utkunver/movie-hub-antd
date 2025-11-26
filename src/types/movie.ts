@@ -81,3 +81,14 @@ export interface ModalContextType extends ModalState {
     // Modal'ı kapatmak ve ID'yi sıfırlamak için fonksiyon
     closeModal: () => void;
 }
+
+// Watchlist filtrelerinin ve sıralama değerlerinin tipi
+export interface FilterSortState {
+    filter: 'all' | 'watched' | 'unwatched';
+    sort: 'date' | 'sortdec' | 'sort';
+}
+
+// Context'in dışarıya açtığı değerler ve fonksiyonlar
+export interface FilterSortContextType extends FilterSortState {
+    setFilterSort: (values: FilterSortState) => void;
+}

@@ -1,4 +1,3 @@
-// src/db.ts
 import Dexie, {type Table} from 'dexie';
 import type {WatchlistItem} from './types/movie';
 

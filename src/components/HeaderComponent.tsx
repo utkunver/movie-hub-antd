@@ -4,6 +4,8 @@ import Search from "antd/es/input/Search";
 import {HeartOutlined, HomeOutlined, SearchOutlined,} from "@ant-design/icons";
 import {useLocation, useNavigate} from "react-router-dom";
 import {useSearchTermContext} from "../context/SearchTermContext.tsx";
+import {useFilterSort} from "../context/FilterSortContext.tsx";
+import type {FilterSortState} from "../types/movie.ts";
 
 const HeaderComponent: React.FC = () => {
     const [form] = Form.useForm();
@@ -12,8 +14,10 @@ const HeaderComponent: React.FC = () => {
     const currentPath = location.pathname
 
     const {setSearchTerm} = useSearchTermContext()
-
-
+    const {setFilterSort} = useFilterSort();
+    const handleFilterSortChange = (_changedValues: any, allValues: FilterSortState) => {
+        setFilterSort(allValues);
+    };
     let homePageheader;
     let watchlsitPageheader;
     if (currentPath === "/") {
@@ -69,6 +73,8 @@ const HeaderComponent: React.FC = () => {
                 autoComplete="off"
                 className={"header-search-bar"}
                 style={{width: "80vh"}}
+                onValuesChange={handleFilterSortChange}
+                initialValues={{ filter: 'all', sort: 'date' }}
             >
                 <Row gutter={[16, 16]} style={{width: '80vh', padding: "2px"}}>
                     <Col span={12}>
